@@ -24,9 +24,9 @@ All application images are published for both `linux/amd64` (x86_64 servers) and
 
 ## Architecture & Same-Origin Routing
 
-Caddy (`Caddyfile`) serves the entire stack under one hostname (`PUBLIC_HOST`) so browser sessions, WebAuthn passkeys, OAuth 2.1 flows, and Server-Sent Events work without cross-origin configuration:
+Caddy (`Caddyfile`) serves the entire stack under your primary hub hostname (`PUBLIC_HOST`, e.g. `hub.example.com`) and any verified per-gate custom domains (`community.example.org`) so browser sessions, WebAuthn passkeys, OAuth 2.1 flows, and Server-Sent Events work without cross-origin configuration:
 
-- **TLS & Transport**: Caddy 2.10+ automatically provisions Let's Encrypt certificates (`cert_issuer acme`) and enables TLS 1.3 with NIST FIPS 203 post-quantum hybrid key exchange (`X25519MLKEM768`) and HTTP/3 (`443/udp`).
+- **TLS & Zero-Restart On-Demand Custom Domains**: Caddy 2.10+ automatically provisions Let's Encrypt certificates (`cert_issuer acme`) and enables TLS 1.3 with NIST FIPS 203 post-quantum hybrid key exchange (`X25519MLKEM768`) and HTTP/3 (`443/udp`). Verified per-gate custom domains configured in **System Settings → Custom Domain** acquire HTTPS certificates on first visit via Caddy On-Demand TLS (`https:// { tls { on_demand } }`) gated by `http://api:8080/internal/caddy/ask` (`INTERNAL_HOSTS=api:8080`, never publicly routed).
 - **Security Headers**: Sets `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, and strips the `Server` response header.
 
 | Path Match | Upstream | Notes |
@@ -89,9 +89,13 @@ All environment variables from `.env.example`:
 | Variable | Default in `.env.example` | Required | Description |
 |---|---|---|---|
 | `POSTGRES_PASSWORD` | *(must be changed)* | **Yes** | Password for the PostgreSQL `doorking` role (`postgres://doorking:...@db:5432/doorking`). `docker-compose.yml` refuses to start if unset. |
-| `PUBLIC_HOST` | `gate.example.com` | **Yes** | Primary public hostname (without `https://`) used for outgoing email links, TLS certificates, WebAuthn RP ID, OIDC SSO callbacks, and MCP OAuth URLs (`MCP_PUBLIC_URL=https://${PUBLIC_HOST}`). |
+| `PUBLIC_HOST` | `hub.example.com` | **Yes** | Primary public hostname (without `https://`) used for outgoing email links, TLS certificates, WebAuthn RP ID, OIDC SSO callbacks, and MCP OAuth URLs (`MCP_PUBLIC_URL=https://${PUBLIC_HOST}`). |
 | `EXTRA_PUBLIC_HOSTS` | *(empty)* | No | Comma-separated additional public hostnames (for example `old.example.com,app.example.com`) for zero-downtime dual-domain migrations. Passed to `api` (allowing `Host`/`Origin`, multi-RP/multi-origin WebAuthn passkeys, Android `/.well-known/assetlinks.json`, and host-aware OIDC SSO callbacks) and merged into `MCP_ALLOWED_HOSTS` on `mcp`. Register each extra host's OIDC callback URL with your SSO provider; passkeys remain scoped to the hostname (`rpId`) where they were registered. |
-| `CADDY_SITE` | `gate.example.com` | No | Site address block in `Caddyfile`. Defaults to `${PUBLIC_HOST}`. When using `EXTRA_PUBLIC_HOSTS`, list every hostname separated by commas (for example `CADDY_SITE=gate.example.com, app.example.com`) so Caddy provisions TLS certificates for all of them, or set to `:80` if terminating TLS on an upstream reverse proxy. |
+| `CUSTOM_DOMAINS_ENABLED` | `true` | No | Enable per-gate custom domain bindings (`gate_domains`) and **System Settings → Custom Domain** (`true` / `false`). |
+| `CUSTOM_DOMAIN_CNAME_TARGET` | *(defaults to `PUBLIC_HOST`)* | No | Expected CNAME target hostname shown in **System Settings → Custom Domain** and checked during DNS verification (for example `hub.example.com`). |
+| `CUSTOM_DOMAIN_A_TARGETS` | *(empty)* | No | Optional comma-separated IPv4/IPv6 addresses allowed for apex/A/AAAA custom domain DNS verification (for example `203.0.113.10,2001:db8::10`). |
+| `CUSTOM_DOMAIN_REQUIRE_TXT` | `true` | No | Require `_doorking-verify.<domain>` DNS TXT ownership verification (`doorking-verify=<token>`) before promoting a custom domain to `verified`. |
+| `CADDY_SITE` | `hub.example.com` | No | Site address block in `Caddyfile`. Defaults to `${PUBLIC_HOST}`. Verified per-gate custom domains are served automatically by the `https://` On-Demand TLS block without editing `CADDY_SITE` or restarting Caddy. Set to `:80` (and remove the `https://` block) if terminating TLS on an upstream reverse proxy. |
 | `MCP_PUBLIC_URL` | `https://${PUBLIC_HOST}` | No | Explicit external HTTPS issuer URL advertised by the `mcp` service in `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource` metadata. |
 | `EDGE_BIND_IP` | `0.0.0.0` | No | Host IP address on which Caddy binds its published ports (for example `127.0.0.1` when behind a host-level proxy). |
 | `EDGE_HTTP_PORT` | `80` | No | Host TCP port mapped to container port `80`. |
@@ -107,9 +111,9 @@ All environment variables from `.env.example`:
 
 ## Optional Customization
 
-### Mounting `config.json` (SMTP, OIDC SSO, FCM Push, Android App Links)
+### Mounting `config.json` (SMTP, FCM Push, Android App Links)
 
-Most settings can be configured in the web UI under **System Settings**, or supplied via a JSON configuration file inside the `api` container. To provide a custom `config.json` without editing `docker-compose.yml`, create a `docker-compose.override.yml`:
+Most settings—including per-gate Custom Domains, Community Branding, and OpenID Connect Single Sign-On—are configured directly in the web UI under **System Settings**. To provide a custom `config.json` inside the `api` container without editing `docker-compose.yml`, create a `docker-compose.override.yml`:
 
 ```yaml
 services:
@@ -127,7 +131,7 @@ chmod 600 config.json
 docker compose up -d
 ```
 
-Use `config.json` to configure SMTP mail delivery, OpenID Connect SSO (Microsoft Entra ID, Google Workspace, Okta), Firebase Cloud Messaging (`fcm.serviceAccountPath`), Web Push VAPID keys, or a self-hosted Android APK path (`apkPath`). See the [`doorking-api` installation guide](https://github.com/rouing/doorking-api/blob/main/docs/INSTALL.md) for the full `config.json` schema.
+Use `config.json` to configure SMTP mail delivery, Firebase Cloud Messaging (`push.fcmServiceAccountPath`), Web Push VAPID keys, or a self-hosted Android APK path (`android.apkPath`). See the [`doorking-api` installation guide](https://github.com/rouing/doorking-api/blob/main/docs/INSTALL.md) for the full `config.json` schema.
 
 ### Running Behind an External TLS Reverse Proxy
 
