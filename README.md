@@ -1,4 +1,22 @@
-# DoorKing Gate Manager — Docker Stack (`doorking-docker`)
+<div align="center">
+  <img src="docs/icon.png" alt="DoorKing Gate Manager" width="96" />
+  <h1>DoorKing Gate Manager — Docker Stack</h1>
+  <p><em>Turnkey self-hosted Docker Compose stack running prebuilt multi-arch (<code>linux/amd64</code> &amp; <code>linux/arm64</code>) GHCR images with PostgreSQL 18 and Caddy 2 (Post-Quantum TLS 1.3).</em></p>
+
+  <p>
+    <a href="https://github.com/rouing/doorking-api/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-api/docker.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=api%20image" alt="API Image Build" /></a>
+    <a href="https://github.com/rouing/doorking-webui/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-webui/docker.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=web-ui%20image" alt="Web UI Image Build" /></a>
+    <a href="https://github.com/rouing/doorking-mcp/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-mcp/docker.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=mcp%20image" alt="MCP Image Build" /></a>
+    <a href="https://github.com/rouing/doorking-docker/commits/main"><img src="https://img.shields.io/github/last-commit/rouing/doorking-docker?style=flat-square&color=0078D4" alt="Last Commit" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/rouing/doorking-docker?style=flat-square&color=blue" alt="License: MIT" /></a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/Docker%20Compose-v2-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose v2" />
+    <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 18" />
+    <img src="https://img.shields.io/badge/Caddy-2%20%C2%B7%20PQ%20TLS%201.3-1F88C0?style=flat-square&logo=caddy&logoColor=white" alt="Caddy 2 PQ TLS 1.3" />
+    <img src="https://img.shields.io/badge/Platforms-amd64%20%C2%B7%20arm64-555555?style=flat-square" alt="Platforms: amd64 & arm64" />
+  </p>
+</div>
 
 Self-host the complete DoorKing Gate Manager stack in minutes using prebuilt multi-arch (`linux/amd64` and `linux/arm64`) container images from GitHub Container Registry, backed by PostgreSQL 18 and a Caddy 2.10+ reverse proxy.
 
@@ -24,7 +42,7 @@ All application images are published for both `linux/amd64` (x86_64 servers) and
 
 ## Architecture & Same-Origin Routing
 
-Caddy (`Caddyfile`) serves the entire stack under your primary hub hostname (`PUBLIC_HOST`, e.g. `hub.example.com`) and any verified per-gate custom domains (`community.example.org`) so browser sessions, WebAuthn passkeys, OAuth 2.1 flows, and Server-Sent Events work without cross-origin configuration:
+Caddy (`Caddyfile`) serves the entire stack under your primary hub hostname (`PUBLIC_HOST`, e.g. `gate.example.com`) and any verified per-gate custom domains (`community.example.org`) so browser sessions, WebAuthn passkeys, OAuth 2.1 flows, and Server-Sent Events work without cross-origin configuration:
 
 - **TLS & Zero-Restart On-Demand Custom Domains**: Caddy 2.10+ automatically provisions Let's Encrypt certificates (`cert_issuer acme`) and enables TLS 1.3 with NIST FIPS 203 post-quantum hybrid key exchange (`X25519MLKEM768`) and HTTP/3 (`443/udp`). Verified per-gate custom domains configured in **System Settings → Custom Domain** acquire HTTPS certificates on first visit via Caddy On-Demand TLS (`https:// { tls { on_demand } }`) gated by `http://api:8080/internal/caddy/ask` (`INTERNAL_HOSTS=api:8080`, never publicly routed).
 - **Security Headers**: Sets `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, and strips the `Server` response header.
@@ -58,7 +76,7 @@ Caddy (`Caddyfile`) serves the entire stack under your primary hub hostname (`PU
 2. **Edit `.env`** and set at minimum a strong `POSTGRES_PASSWORD`, your `PUBLIC_HOST` (for example `gate.example.com`), and optionally `PUBLIC_IP` (for apex `A`/`AAAA` custom domain verification):
 
    ```dotenv
-   POSTGRES_PASSWORD=generate-a-long-random-password
+   POSTGRES_PASSWORD=change-me-to-a-long-random-password
    PUBLIC_HOST=gate.example.com
    PUBLIC_IP=203.0.113.10
    TZ=America/Chicago
@@ -88,13 +106,13 @@ All environment variables from `.env.example`:
 
 | Variable | Default in `.env.example` | Required | Description |
 |---|---|---|---|
-| `POSTGRES_PASSWORD` | *(must be changed)* | **Yes** | Password for the PostgreSQL `doorking` role (passed to `api` via discrete `PGHOST`/`PGPORT`/`PGDATABASE`/`PGUSER`/`PGPASSWORD` variables so any special characters work without URL-encoding; `DATABASE_URL` remains supported for external/managed PostgreSQL). `docker-compose.yml` refuses to start if unset. |
-| `PUBLIC_HOST` | `hub.example.com` | **Yes** | Primary public hostname (without `https://`) used for outgoing email links, TLS certificates, WebAuthn RP ID, OIDC SSO callbacks, and MCP OAuth URLs (`MCP_PUBLIC_URL=https://${PUBLIC_HOST}`). |
-| `PUBLIC_IP` | *(empty)* | No | Public IPv4/IPv6 address of this host (for example `203.0.113.10`); automatically populates `server.customDomains.aTargets` for single-host apex `A`/`AAAA` custom domain DNS verification. |
+| `POSTGRES_PASSWORD` | `change-me-to-a-long-random-password` | **Yes** | Password for the PostgreSQL `doorking` role (passed to `api` via discrete `PGHOST`/`PGPORT`/`PGDATABASE`/`PGUSER`/`PGPASSWORD` variables so any special characters work without URL-encoding; `DATABASE_URL` remains supported for external/managed PostgreSQL). `docker-compose.yml` refuses to start if unset. |
+| `PUBLIC_HOST` | `gate.example.com` | **Yes** | Primary public hostname (without `https://`) used for outgoing email links, TLS certificates, WebAuthn RP ID, OIDC SSO callbacks, and MCP OAuth URLs (`MCP_PUBLIC_URL=https://${PUBLIC_HOST}`). |
 | `CUSTOM_DOMAINS_ENABLED` | `true` | No | Enable per-gate custom domain bindings (`gate_domains`) and **System Settings → Custom Domain** (`true` / `false`). |
+| `PUBLIC_IP` | *(empty)* | No | Public IPv4/IPv6 address of this host (for example `203.0.113.10`); automatically populates `server.customDomains.aTargets` for single-host apex `A`/`AAAA` custom domain DNS verification. |
 | `CUSTOM_DOMAIN_CNAME_TARGET` | *(defaults to `PUBLIC_HOST`)* | No | Optional override for the expected CNAME target hostname shown in **System Settings → Custom Domain** and checked during DNS verification (defaults to `PUBLIC_HOST`). |
 | `CUSTOM_DOMAIN_A_TARGETS` | *(defaults to `PUBLIC_IP`)* | No | Optional comma-separated IPv4/IPv6 addresses allowed for apex/A/AAAA custom domain DNS verification on multi-IP or load-balanced deployments (for example `203.0.113.10,2001:db8::10`; overrides `PUBLIC_IP` when set). |
-| `CUSTOM_DOMAIN_REQUIRE_TXT` | `true` | No | Require `_doorking-verify.<domain>` DNS TXT ownership verification (`doorking-verify=<token>`) before promoting a custom domain to `verified`. |
+| `CUSTOM_DOMAIN_REQUIRE_TXT` | `true` | No | Require `_doorking-verify.<domain>` DNS TXT ownership verification (`doorking-verify=<token>`) before promoting a custom domain to `verified`. Set `true` for multi-tenant anti-hijack protection; `false` is only appropriate for single-operator / single-tenant deployments. |
 | `CADDY_SITE` | *(defaults to `PUBLIC_HOST`)* | No | Optional override for the site address block in `Caddyfile` (defaults to `${PUBLIC_HOST}`). Verified per-gate custom domains are served automatically by the `https://` On-Demand TLS block without editing `CADDY_SITE` or restarting Caddy. Set to `:80` (and remove the `https://` block) if terminating TLS on an upstream reverse proxy. |
 | `MCP_PUBLIC_URL` | `https://${PUBLIC_HOST}` | No | Explicit external HTTPS issuer URL advertised by the `mcp` service in `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource` metadata. |
 | `EDGE_BIND_IP` | `0.0.0.0` | No | Host IP address on which Caddy binds its published ports (for example `127.0.0.1` when behind a host-level proxy). |
@@ -111,9 +129,11 @@ All environment variables from `.env.example`:
 
 ## Optional Customization
 
-### Mounting `config.json` (SMTP, FCM Push, Android App Links)
+### Mounting `config.json` (Platform SMTP, FCM Push, Android App Links)
 
-Most settings—including per-gate Custom Domains, Community Branding, and OpenID Connect Single Sign-On—are configured directly in the web UI under **System Settings**. To provide a custom `config.json` inside the `api` container without editing `docker-compose.yml`, create a `docker-compose.override.yml`:
+Most per-gate settings—including **Custom Domains**, **Community Branding**, **Outbound Email** (Platform SMTP fallback or per-gate Bring-Your-Own SMTP with AES-256-GCM encrypted credentials under **System Settings → Outbound Email**), and **OpenID Connect Single Sign-On**—are configured directly in the web UI under **System Settings**.
+
+To provide a host-level `config.json` inside the `api` container (for example to configure the default Platform SMTP transport, Firebase Cloud Messaging via `push.fcmServiceAccountPath`, Web Push VAPID keys, or a self-hosted Android APK path via `android.apkPath`) without editing `docker-compose.yml`, create a `docker-compose.override.yml`:
 
 ```yaml
 services:
@@ -131,7 +151,7 @@ chmod 600 config.json
 docker compose up -d
 ```
 
-Use `config.json` to configure SMTP mail delivery, Firebase Cloud Messaging (`push.fcmServiceAccountPath`), Web Push VAPID keys, or a self-hosted Android APK path (`android.apkPath`). See the [`doorking-api` installation guide](https://github.com/rouing/doorking-api/blob/main/docs/INSTALL.md) for the full `config.json` schema.
+See the [`doorking-api` installation guide](https://github.com/rouing/doorking-api/blob/main/docs/INSTALL.md) for the full `config.json` schema.
 
 ### Running Behind an External TLS Reverse Proxy
 
@@ -215,9 +235,34 @@ docker compose exec -T db pg_restore -U doorking -d doorking --clean --if-exists
 
 ## Related Repositories
 
-- [**`rouing/doorking-api`**](https://github.com/rouing/doorking-api) — Node.js/Fastify backend API, DKS Cloud sync engine, Dahua P2P camera integration, and documentation (`INSTALL.md`, `MANUAL.md`, `API.md`, `DB.md`)
-- [**`rouing/doorking-webui`**](https://github.com/rouing/doorking-webui) — React 19 + Material UI Progressive Web App for administrators and the Resident Self-Service Portal
-- [**`rouing/doorking-mcp`**](https://github.com/rouing/doorking-mcp) — Model Context Protocol (MCP) server for AI assistants (`stdio` and Streamable HTTP with OAuth 2.1)
-- [**`rouing/doorking-android`**](https://github.com/rouing/doorking-android) — Native Android app (Jetpack Compose, Glance home-screen widget, Wear OS companion, Android Auto)
-- [**`rouing/doorking-win`**](https://github.com/rouing/doorking-win) — Native Windows 11 desktop app (WinUI 3 / Windows App SDK)
-- [**`rouing/doorking-docker-dev`**](https://github.com/rouing/doorking-docker-dev) — Source-build Docker Compose stack with Git submodules and customizable `web-ui` build arguments
+| Repository | Description |
+|---|---|
+| [**`rouing/doorking-api`**](https://github.com/rouing/doorking-api) | Fastify 5 REST API, DKS Cloud sync engine, Dahua/Amcrest P2P camera integration, and documentation (`INSTALL.md`, `MANUAL.md`, `API.md`, `DB.md`) |
+| [**`rouing/doorking-webui`**](https://github.com/rouing/doorking-webui) | React 19 + Material UI v7 Progressive Web App for administrators and the Resident Self-Service Portal |
+| [**`rouing/doorking-mcp`**](https://github.com/rouing/doorking-mcp) | Model Context Protocol (MCP) server for AI assistants (`stdio` and Streamable HTTP with OAuth 2.1) |
+| [**`rouing/doorking-android`**](https://github.com/rouing/doorking-android) | Native Android app (Jetpack Compose, Glance home-screen widget, Wear OS tile & companion, Android Auto) |
+| [**`rouing/doorking-win`**](https://github.com/rouing/doorking-win) | Native Windows 11 desktop app (WinUI 3 / Windows App SDK 1.8) |
+| [**`rouing/doorking-docker`**](https://github.com/rouing/doorking-docker) | Turnkey self-hosted Docker Compose stack using prebuilt multi-arch GHCR images |
+| [**`rouing/doorking-docker-dev`**](https://github.com/rouing/doorking-docker-dev) | Source-build Docker Compose stack with Git submodules and customizable `web-ui` build arguments |
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome:
+
+1. Fork this repository and create a feature branch.
+2. Validate Compose syntax with `docker compose config -q`.
+3. Verify that `.env.example`, `docker-compose.yml`, `Caddyfile`, and `README.md` stay synchronized and contain no private hostnames, IP addresses, or secrets.
+
+---
+
+## Disclaimer
+
+This project is an independent community-built integration and is not affiliated with, endorsed by, or sponsored by DoorKing, Inc. DoorKing® and DKS® are registered trademarks of DoorKing, Inc.
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).
