@@ -7,7 +7,7 @@
     <a href="https://github.com/rouing/doorking-webui/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-webui/docker.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=web-ui%20image" alt="Web UI Image Build" /></a>
     <a href="https://github.com/rouing/doorking-mcp/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-mcp/docker.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=mcp%20image" alt="MCP Image Build" /></a>
     <a href="https://github.com/rouing/doorking-docker/tags"><img src="https://img.shields.io/github/v/tag/rouing/doorking-docker?style=flat-square&label=version&color=0078D4" alt="Version" /></a>
-    <a href="https://github.com/rouing/doorking-docker/commits/main"><img src="https://img.shields.io/github/last-commit/rouing/doorking-docker?style=flat-square&color=555555" alt="Last Commit" /></a>
+    <a href="https://github.com/rouing/doorking-docker/commits/main"><img src="https://img.shields.io/github/last-commit/rouing/doorking-docker?style=flat-square&color=2EA44F" alt="Last Commit" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/rouing/doorking-docker?style=flat-square&color=blue" alt="License: MIT" /></a>
   </p>
   <p>
