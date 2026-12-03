@@ -89,8 +89,10 @@ All environment variables from `.env.example`:
 | Variable | Default in `.env.example` | Required | Description |
 |---|---|---|---|
 | `POSTGRES_PASSWORD` | *(must be changed)* | **Yes** | Password for the PostgreSQL `doorking` role (`postgres://doorking:...@db:5432/doorking`). `docker-compose.yml` refuses to start if unset. |
-| `PUBLIC_HOST` | `gate.example.com` | **Yes** | Public hostname (without `https://`) used for TLS certificates, WebAuthn RP ID, OIDC SSO callbacks, and MCP OAuth URLs (`MCP_PUBLIC_URL=https://${PUBLIC_HOST}`). |
-| `CADDY_SITE` | `gate.example.com` | No | Site address block in `Caddyfile`. Defaults to `${PUBLIC_HOST}`. Set to `:80` if terminating TLS on an upstream reverse proxy. |
+| `PUBLIC_HOST` | `gate.example.com` | **Yes** | Primary public hostname (without `https://`) used for outgoing email links, TLS certificates, WebAuthn RP ID, OIDC SSO callbacks, and MCP OAuth URLs (`MCP_PUBLIC_URL=https://${PUBLIC_HOST}`). |
+| `EXTRA_PUBLIC_HOSTS` | *(empty)* | No | Comma-separated additional public hostnames (for example `old.example.com,app.example.com`) for zero-downtime dual-domain migrations. Passed to `api` (allowing `Host`/`Origin`, multi-RP/multi-origin WebAuthn passkeys, Android `/.well-known/assetlinks.json`, and host-aware OIDC SSO callbacks) and merged into `MCP_ALLOWED_HOSTS` on `mcp`. Register each extra host's OIDC callback URL with your SSO provider; passkeys remain scoped to the hostname (`rpId`) where they were registered. |
+| `CADDY_SITE` | `gate.example.com` | No | Site address block in `Caddyfile`. Defaults to `${PUBLIC_HOST}`. When using `EXTRA_PUBLIC_HOSTS`, list every hostname separated by commas (for example `CADDY_SITE=gate.example.com, app.example.com`) so Caddy provisions TLS certificates for all of them, or set to `:80` if terminating TLS on an upstream reverse proxy. |
+| `MCP_PUBLIC_URL` | `https://${PUBLIC_HOST}` | No | Explicit external HTTPS issuer URL advertised by the `mcp` service in `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource` metadata. |
 | `EDGE_BIND_IP` | `0.0.0.0` | No | Host IP address on which Caddy binds its published ports (for example `127.0.0.1` when behind a host-level proxy). |
 | `EDGE_HTTP_PORT` | `80` | No | Host TCP port mapped to container port `80`. |
 | `EDGE_HTTPS_PORT` | `443` | No | Host TCP and UDP port mapped to container port `443`. |
