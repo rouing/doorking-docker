@@ -1,0 +1,217 @@
+# DoorKing Gate Manager — Docker Stack (`doorking-docker`)
+
+Self-host the complete DoorKing Gate Manager stack in minutes using prebuilt multi-arch (`linux/amd64` and `linux/arm64`) container images from GitHub Container Registry, backed by PostgreSQL 18 and a Caddy 2.10+ reverse proxy.
+
+> **Need to build from source or customize frontend build args?** Use [**`rouing/doorking-docker-dev`**](https://github.com/rouing/doorking-docker-dev) if you want to build directly from source submodules or bake custom `VITE_FIREBASE_*` build arguments into `web-ui`.
+
+---
+
+## What's Included
+
+`docker-compose.yml` brings up five services behind a single public origin:
+
+| Service | Image | Internal Port | Purpose |
+|---|---|---|---|
+| `proxy` | `caddy:2-alpine` | `80`, `443` (TCP/UDP) | Same-origin HTTPS edge proxy with automatic Let's Encrypt certificates, HTTP/3, and post-quantum TLS 1.3 |
+| `api` | `ghcr.io/rouing/doorking-api:${DOORKING_API_TAG:-latest}` | `8080` | Fastify REST API, DKS Cloud sync engine, SSE event stream, and Dahua/Amcrest P2P camera capture (`ffmpeg` included) |
+| `web-ui` | `ghcr.io/rouing/doorking-webui:${DOORKING_WEBUI_TAG:-latest}` | `8080` | React 19 Progressive Web App served by unprivileged `nginxinc/nginx-unprivileged` |
+| `mcp` | `ghcr.io/rouing/doorking-mcp:${DOORKING_MCP_TAG:-latest}` | `8081` | Model Context Protocol (MCP) Streamable HTTP server and OAuth 2.1 authorization endpoints |
+| `db` | `postgres:18-alpine` | `5432` | PostgreSQL 18 database (`doorking` user and database) with healthcheck-gated startup |
+
+All application images are published for both `linux/amd64` (x86_64 servers) and `linux/arm64` (Raspberry Pi 4/5, AWS Graviton, Apple Silicon, Ampere).
+
+---
+
+## Architecture & Same-Origin Routing
+
+Caddy (`Caddyfile`) serves the entire stack under one hostname (`PUBLIC_HOST`) so browser sessions, WebAuthn passkeys, OAuth 2.1 flows, and Server-Sent Events work without cross-origin configuration:
+
+- **TLS & Transport**: Caddy 2.10+ automatically provisions Let's Encrypt certificates (`cert_issuer acme`) and enables TLS 1.3 with NIST FIPS 203 post-quantum hybrid key exchange (`X25519MLKEM768`) and HTTP/3 (`443/udp`).
+- **Security Headers**: Sets `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, and strips the `Server` response header.
+
+| Path Match | Upstream | Notes |
+|---|---|---|
+| `/api`, `/api/*`, `/.well-known/assetlinks.json`, `/download`, `/help`, `/privacy` | `api:8080` | `flush_interval -1` enabled for real-time SSE updates and MJPEG live camera streams |
+| `/mcp`, `/mcp/*`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/*`, `/authorize`, `/token`, `/register`, `/revoke`, `/oauth/*` | `mcp:8081` | `flush_interval -1` enabled for Streamable HTTP SSE transport |
+| `/*` (all other paths) | `web-ui:8080` | React SPA assets and service worker |
+
+---
+
+## Requirements
+
+- Docker Engine 24+ with the Docker Compose v2 plugin (`docker compose`)
+- A public DNS `A`/`AAAA` record pointing your hostname (for example `gate.example.com`) to your server (`203.0.113.10`) with ports `80/tcp`, `443/tcp`, and `443/udp` open if using Caddy's built-in Let's Encrypt HTTPS
+- A DoorKing DKS Cloud account and your gate's system phone number and 4-digit master code
+
+---
+
+## Quick Start
+
+1. **Clone the repository and create your `.env` file:**
+
+   ```sh
+   git clone https://github.com/rouing/doorking-docker.git
+   cd doorking-docker
+   cp .env.example .env && chmod 600 .env
+   ```
+
+2. **Edit `.env`** and set at minimum a strong `POSTGRES_PASSWORD` and your `PUBLIC_HOST` / `CADDY_SITE` (for example `gate.example.com`):
+
+   ```dotenv
+   POSTGRES_PASSWORD=generate-a-long-random-password
+   PUBLIC_HOST=gate.example.com
+   CADDY_SITE=gate.example.com
+   TZ=America/Chicago
+   ```
+
+3. **Start the stack:**
+
+   ```sh
+   docker compose up -d
+   ```
+
+4. **Complete first-time setup:**
+
+   Fetch the one-time setup code printed by the `api` container on initial startup:
+
+   ```sh
+   docker compose logs api | grep -i setup
+   ```
+
+   Open `https://gate.example.com` in your browser, enter the setup code to create the first administrator account, and add your gate under **Gates → Add Gate**.
+
+---
+
+## Configuration Reference (`.env`)
+
+All environment variables from `.env.example`:
+
+| Variable | Default in `.env.example` | Required | Description |
+|---|---|---|---|
+| `POSTGRES_PASSWORD` | *(must be changed)* | **Yes** | Password for the PostgreSQL `doorking` role (`postgres://doorking:...@db:5432/doorking`). `docker-compose.yml` refuses to start if unset. |
+| `PUBLIC_HOST` | `gate.example.com` | **Yes** | Public hostname (without `https://`) used for TLS certificates, WebAuthn RP ID, OIDC SSO callbacks, and MCP OAuth URLs (`MCP_PUBLIC_URL=https://${PUBLIC_HOST}`). |
+| `CADDY_SITE` | `gate.example.com` | No | Site address block in `Caddyfile`. Defaults to `${PUBLIC_HOST}`. Set to `:80` if terminating TLS on an upstream reverse proxy. |
+| `EDGE_BIND_IP` | `0.0.0.0` | No | Host IP address on which Caddy binds its published ports (for example `127.0.0.1` when behind a host-level proxy). |
+| `EDGE_HTTP_PORT` | `80` | No | Host TCP port mapped to container port `80`. |
+| `EDGE_HTTPS_PORT` | `443` | No | Host TCP and UDP port mapped to container port `443`. |
+| `TZ` | `America/Chicago` | No | IANA timezone passed to `db`, `api`, `mcp`, and `proxy` for scheduled transfers, hold-open schedules, holidays, and camera timestamps. |
+| `DOORKING_ALLOW_WRITES` | `false` | No | Enables database write tools in the `mcp` server (`true` / `false`). |
+| `DOORKING_ALLOW_PHYSICAL` | `false` | No | Enables physical gate transfer and relay control tools in the `mcp` server (`true` / `false`). |
+| `DOORKING_API_TAG` | `latest` | No | Image tag for `ghcr.io/rouing/doorking-api`. |
+| `DOORKING_WEBUI_TAG` | `latest` | No | Image tag for `ghcr.io/rouing/doorking-webui`. |
+| `DOORKING_MCP_TAG` | `latest` | No | Image tag for `ghcr.io/rouing/doorking-mcp`. |
+
+---
+
+## Optional Customization
+
+### Mounting `config.json` (SMTP, OIDC SSO, FCM Push, Android App Links)
+
+Most settings can be configured in the web UI under **System Settings**, or supplied via a JSON configuration file inside the `api` container. To provide a custom `config.json` without editing `docker-compose.yml`, create a `docker-compose.override.yml`:
+
+```yaml
+services:
+  api:
+    environment:
+      DOORKING_CONFIG: /data/config.json
+    volumes:
+      - ./config.json:/data/config.json:ro
+```
+
+Lock permissions on the file before starting:
+
+```sh
+chmod 600 config.json
+docker compose up -d
+```
+
+Use `config.json` to configure SMTP mail delivery, OpenID Connect SSO (Microsoft Entra ID, Google Workspace, Okta), Firebase Cloud Messaging (`fcm.serviceAccountPath`), Web Push VAPID keys, or a self-hosted Android APK path (`apkPath`). See the [`doorking-api` installation guide](https://github.com/rouing/doorking-api/blob/main/docs/INSTALL.md) for the full `config.json` schema.
+
+### Running Behind an External TLS Reverse Proxy
+
+If you already terminate HTTPS on Cloudflare Tunnel, Tailscale Serve, Traefik, nginx, or HAProxy:
+
+1. In `.env`, disable Caddy's automatic HTTPS listener and bind HTTP to localhost (or your internal interface):
+
+   ```dotenv
+   PUBLIC_HOST=gate.example.com
+   CADDY_SITE=:80
+   EDGE_BIND_IP=127.0.0.1
+   EDGE_HTTP_PORT=8088
+   ```
+
+2. Point your external reverse proxy at `http://127.0.0.1:8088` and ensure it forwards `Host`, `X-Forwarded-For`, and `X-Forwarded-Proto: https` headers, with response buffering disabled on `/api/*` and `/mcp*` for SSE streaming.
+
+### Persistent Volumes
+
+Docker Compose creates five named volumes so data survives container upgrades:
+
+| Volume | Mounted At | Contents |
+|---|---|---|
+| `pgdata` | `db:/var/lib/postgresql` | PostgreSQL 18 database cluster |
+| `doorking-data` | `api:/data` | Captured camera snapshots/clips and API persistent state |
+| `mcp-data` | `mcp:/data` | Registered OAuth 2.1 clients (`/data/oauth-clients.json`) |
+| `caddy-data` | `proxy:/data` | ACME TLS certificates and private keys |
+| `caddy-config` | `proxy:/config` | Caddy runtime state |
+
+---
+
+## Day-2 Operations
+
+### Upgrading to the Latest Release
+
+Pull the newest images from GitHub Container Registry and recreate updated containers:
+
+```sh
+docker compose pull
+docker compose up -d
+```
+
+Note that `api` sets `stop_grace_period: 330s` so an in-progress gate modem transfer can finish cleanly before the container stops.
+
+### Pinning Specific Versions
+
+To lock a production deployment to specific image tags instead of `latest`, set the tag variables in `.env`:
+
+```dotenv
+DOORKING_API_TAG=v1.4.0
+DOORKING_WEBUI_TAG=v1.4.0
+DOORKING_MCP_TAG=v1.4.0
+```
+
+Then run `docker compose pull && docker compose up -d`.
+
+### Inspecting Logs & Service Health
+
+```sh
+# Check container status and healthchecks
+docker compose ps
+
+# Follow logs across all services (or specify `api`, `mcp`, `web-ui`, `proxy`, `db`)
+docker compose logs -f api
+```
+
+### Backing Up & Restoring PostgreSQL
+
+Create a compressed database dump from the running `db` container:
+
+```sh
+docker compose exec -T db pg_dump -U doorking -d doorking -Fc > doorking-$(date +%F).dump
+```
+
+Restore a custom-format dump into the `db` container:
+
+```sh
+docker compose exec -T db pg_restore -U doorking -d doorking --clean --if-exists < doorking-2026-12-03.dump
+```
+
+---
+
+## Related Repositories
+
+- [**`rouing/doorking-api`**](https://github.com/rouing/doorking-api) — Node.js/Fastify backend API, DKS Cloud sync engine, Dahua P2P camera integration, and documentation (`INSTALL.md`, `MANUAL.md`, `API.md`, `DB.md`)
+- [**`rouing/doorking-webui`**](https://github.com/rouing/doorking-webui) — React 19 + Material UI Progressive Web App for administrators and the Resident Self-Service Portal
+- [**`rouing/doorking-mcp`**](https://github.com/rouing/doorking-mcp) — Model Context Protocol (MCP) server for AI assistants (`stdio` and Streamable HTTP with OAuth 2.1)
+- [**`rouing/doorking-android`**](https://github.com/rouing/doorking-android) — Native Android app (Jetpack Compose, Glance home-screen widget, Wear OS companion, Android Auto)
+- [**`rouing/doorking-win`**](https://github.com/rouing/doorking-win) — Native Windows 11 desktop app (WinUI 3 / Windows App SDK)
+- [**`rouing/doorking-docker-dev`**](https://github.com/rouing/doorking-docker-dev) — Source-build Docker Compose stack with Git submodules and customizable `web-ui` build arguments

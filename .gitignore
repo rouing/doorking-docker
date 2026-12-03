@@ -1,0 +1,13 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Local overrides & runtime data
+docker-compose.override.yml
+config.json
+doorking.key
+backups/
+*.sql
+*.dump
+*.bak
