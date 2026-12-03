@@ -1,22 +1,24 @@
 <div align="center">
   <img src="docs/icon.png" alt="DoorKing Gate Manager" width="96" />
   <h1>DoorKing Gate Manager — Docker Stack</h1>
-  <p><em>Turnkey self-hosted Docker Compose stack running prebuilt multi-arch (<code>linux/amd64</code> &amp; <code>linux/arm64</code>) GHCR images with PostgreSQL 18 and Caddy 2 (Post-Quantum TLS 1.3).</em></p>
-
+  <p><em>Turnkey self-hosted Docker Compose stack running prebuilt multi-arch (<code>ARM64</code> &amp; <code>x64</code>) GHCR images with PostgreSQL 18 and Caddy 2 (Post-Quantum TLS 1.3).</em></p>
   <p>
     <a href="https://github.com/rouing/doorking-api/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-api/docker.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=api%20image" alt="API Image Build" /></a>
     <a href="https://github.com/rouing/doorking-webui/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-webui/docker.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=web-ui%20image" alt="Web UI Image Build" /></a>
     <a href="https://github.com/rouing/doorking-mcp/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-mcp/docker.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=mcp%20image" alt="MCP Image Build" /></a>
-    <a href="https://github.com/rouing/doorking-docker/commits/main"><img src="https://img.shields.io/github/last-commit/rouing/doorking-docker?style=flat-square&color=0078D4" alt="Last Commit" /></a>
+    <a href="https://github.com/rouing/doorking-docker/tags"><img src="https://img.shields.io/github/v/tag/rouing/doorking-docker?style=flat-square&label=version&color=0078D4" alt="Version" /></a>
+    <a href="https://github.com/rouing/doorking-docker/commits/main"><img src="https://img.shields.io/github/last-commit/rouing/doorking-docker?style=flat-square&color=555555" alt="Last Commit" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/rouing/doorking-docker?style=flat-square&color=blue" alt="License: MIT" /></a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/Docker%20Compose-v2-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker Compose v2" />
     <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL 18" />
     <img src="https://img.shields.io/badge/Caddy-2%20%C2%B7%20PQ%20TLS%201.3-1F88C0?style=flat-square&logo=caddy&logoColor=white" alt="Caddy 2 PQ TLS 1.3" />
-    <img src="https://img.shields.io/badge/Platforms-amd64%20%C2%B7%20arm64-555555?style=flat-square" alt="Platforms: amd64 & arm64" />
+    <img src="https://img.shields.io/badge/Arch-ARM64%20%C2%B7%20x64-0078D4?style=flat-square" alt="Arch ARM64 · x64" />
   </p>
 </div>
+
+---
 
 Self-host the complete DoorKing Gate Manager stack in minutes using prebuilt multi-arch (`linux/amd64` and `linux/arm64`) container images from GitHub Container Registry, backed by PostgreSQL 18 and a Caddy 2.10+ reverse proxy.
 
