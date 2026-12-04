@@ -34,7 +34,7 @@ Self-host the complete DoorKing Gate Manager stack in minutes using prebuilt mul
 |---|---|---|---|
 | `proxy` | `caddy:2-alpine` | `80`, `443` (TCP/UDP) | Same-origin HTTPS edge proxy with automatic Let's Encrypt certificates, HTTP/3, and post-quantum TLS 1.3 |
 | `api` | `ghcr.io/rouing/doorking-api:${DOORKING_API_TAG:-latest}` | `8080` | Fastify REST API, DKS Cloud sync engine, SSE event stream, and Dahua/Amcrest P2P camera capture (`ffmpeg` included) |
-| `web-ui` | `ghcr.io/rouing/doorking-webui:${DOORKING_WEBUI_TAG:-latest}` | `8080` | React 19 Progressive Web App served by unprivileged `nginxinc/nginx-unprivileged` |
+| `web-ui` | `ghcr.io/rouing/doorking-webui:${DOORKING_WEBUI_TAG:-latest}` | `8080` | React 19 Progressive Web App served by `caddy:2-alpine` |
 | `mcp` | `ghcr.io/rouing/doorking-mcp:${DOORKING_MCP_TAG:-latest}` | `8081` | Model Context Protocol (MCP) Streamable HTTP server and OAuth 2.1 authorization endpoints |
 | `db` | `postgres:18-alpine` | `5432` | PostgreSQL 18 database (`doorking` user and database) with healthcheck-gated startup |
 
