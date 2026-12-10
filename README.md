@@ -121,6 +121,7 @@ All environment variables from `.env.example`:
 | `EDGE_HTTP_PORT` | `80` | No | Host TCP port mapped to container port `80`. |
 | `EDGE_HTTPS_PORT` | `443` | No | Host TCP and UDP port mapped to container port `443`. |
 | `TZ` | `America/Chicago` | No | IANA timezone passed to `db`, `api`, `mcp`, and `proxy` for scheduled transfers, hold-open schedules, holidays, and camera timestamps. |
+| `DKS_SEND_OLD_STAMP` | *(empty; commented out)* | No | DKS Cloud send stamps in the `api` service. On by default: a DKS Cloud send carries the board's last send stamp and writes a new one, so other DoorKing software can tell the board was changed. Set `false` to send no stamps (the old behaviour), then run `docker compose up -d api`. Empty or unset means on. |
 | `DOORKING_ALLOW_WRITES` | `false` | No | Enables database write tools in the `mcp` server (`true` / `false`). |
 | `DOORKING_ALLOW_PHYSICAL` | `false` | No | Enables physical gate transfer and relay control tools in the `mcp` server (`true` / `false`). |
 | `DOORKING_API_TAG` | `latest` | No | Image tag for `ghcr.io/rouing/doorking-api`. |
