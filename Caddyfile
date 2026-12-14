@@ -34,6 +34,7 @@
 		reverse_proxy api:8080 {
 			# Required for SSE live updates and MJPEG camera streaming.
 			flush_interval -1
+			stream_close_delay 5m
 		}
 	}
 

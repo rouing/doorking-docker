@@ -51,9 +51,9 @@ Caddy (`Caddyfile`) serves the entire stack under your primary hub hostname (`PU
 
 | Path Match | Upstream | Notes |
 |---|---|---|
-| `/api`, `/api/*`, `/.well-known/assetlinks.json`, `/download`, `/help`, `/privacy` | `api:8080` | `flush_interval -1` enabled for real-time SSE updates and MJPEG live camera streams |
+| `/api`, `/api/*`, `/.well-known/assetlinks.json`, `/download`, `/help`, `/privacy` | `api:8080` | `flush_interval -1` and `stream_close_delay 5m` enabled for real-time SSE updates, MJPEG live camera streams, outbound ESP32-P4 Serial Bridge WebSocket upgrades (`/api/bridge/v1`), and bridge OTA binary streams (`/api/bridge/v1/ota/:releaseId`) |
 | `/mcp`, `/mcp/*`, `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/*`, `/authorize`, `/token`, `/register`, `/revoke`, `/oauth/*` | `mcp:8081` | `flush_interval -1` enabled for Streamable HTTP SSE transport |
-| `/*` (all other paths) | `web-ui:8080` | React SPA assets and service worker |
+| `/*` (all other paths) | `web-ui:8080` | React SPA assets (including `/approve` bridge console approval) and service worker |
 
 ---
 
@@ -122,6 +122,7 @@ All environment variables from `.env.example`:
 | `EDGE_HTTPS_PORT` | `443` | No | Host TCP and UDP port mapped to container port `443`. |
 | `TZ` | `America/Chicago` | No | IANA timezone passed to `db`, `api`, `mcp`, and `proxy` for scheduled transfers, hold-open schedules, holidays, and camera timestamps. |
 | `DKS_SEND_OLD_STAMP` | *(empty; commented out)* | No | DKS Cloud send stamps in the `api` service. On by default: a DKS Cloud send carries the board's last send stamp and writes a new one, so other DoorKing software can tell the board was changed. Set `false` to send no stamps (the old behaviour), then run `docker compose up -d api`. Empty or unset means on. |
+| `BRIDGE_ENABLED` | `false` | No | Set `true` to enable **Gate-Owned Serial Bridges** (`connType: "serial_bridge"`): accepts outbound ESP32-P4 WebSocket connections at `wss://${PUBLIC_HOST}/api/bridge/v1`, enables **System Settings → Bridge devices** (`/api/gates/:phone/bridges`), Protocomm Security 2 one-time local sign-in grants and offline break-glass user reveal, `/approve` USB-C console device-code sign-in approval, and one-click GitHub Releases bridge firmware OTA pull (`GET /api/bridge/ota-releases/github-latest` & `POST /api/bridge/ota-releases/github-import`). |
 | `DOORKING_ALLOW_WRITES` | `false` | No | Enables database write tools in the `mcp` server (`true` / `false`). |
 | `DOORKING_ALLOW_PHYSICAL` | `false` | No | Enables physical gate transfer and relay control tools in the `mcp` server (`true` / `false`). |
 | `DOORKING_API_TAG` | `latest` | No | Image tag for `ghcr.io/rouing/doorking-api`. |
@@ -169,7 +170,7 @@ If you already terminate HTTPS on Cloudflare Tunnel, Tailscale Serve, Traefik, n
    EDGE_HTTP_PORT=8088
    ```
 
-2. Point your external reverse proxy at `http://127.0.0.1:8088` and ensure it forwards `Host`, `X-Forwarded-For`, and `X-Forwarded-Proto: https` headers, with response buffering disabled on `/api/*` and `/mcp*` for SSE streaming.
+2. Point your external reverse proxy at `http://127.0.0.1:8088` and ensure it forwards `Host`, `X-Forwarded-For`, and `X-Forwarded-Proto: https` headers, with response buffering disabled on `/api/*` and `/mcp*` for SSE streaming and WebSocket `Upgrade` / `Connection` headers passed through on `/api/bridge/v1` (with no `3xx` redirects) when `BRIDGE_ENABLED=true`.
 
 ### Persistent Volumes
 
@@ -178,7 +179,7 @@ Docker Compose creates five named volumes so data survives container upgrades:
 | Volume | Mounted At | Contents |
 |---|---|---|
 | `pgdata` | `db:/var/lib/postgresql` | PostgreSQL 18 database cluster |
-| `doorking-data` | `api:/data` | Captured camera snapshots/clips and API persistent state |
+| `doorking-data` | `api:/data` | Captured camera snapshots/clips, imported/uploaded Serial Bridge OTA firmware binaries, and API persistent state |
 | `mcp-data` | `mcp:/data` | Registered OAuth 2.1 clients (`/data/oauth-clients.json`) |
 | `caddy-data` | `proxy:/data` | ACME TLS certificates and private keys |
 | `caddy-config` | `proxy:/config` | Caddy runtime state |
