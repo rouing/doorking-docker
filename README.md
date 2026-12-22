@@ -243,7 +243,7 @@ docker compose exec -T db pg_restore -U doorking -d doorking --clean --if-exists
 | Repository | Description |
 |---|---|
 | [**`rouing/doorking-api`**](https://github.com/rouing/doorking-api) | Fastify 5 REST API, DKS Cloud sync engine, Dahua/Amcrest P2P camera integration, and documentation (`INSTALL.md`, `MANUAL.md`, `API.md`, `DB.md`) |
-| [**`rouing/doorking-webui`**](https://github.com/rouing/doorking-webui) | React 19 + Material UI v7 Progressive Web App for administrators and the Resident Self-Service Portal |
+| [**`rouing/doorking-webui`**](https://github.com/rouing/doorking-webui) | React 19 + Material 3 Progressive Web App for administrators and the Resident Self-Service Portal |
 | [**`rouing/doorking-mcp`**](https://github.com/rouing/doorking-mcp) | Model Context Protocol (MCP) server for AI assistants (`stdio` and Streamable HTTP with OAuth 2.1) |
 | [**`rouing/doorking-android`**](https://github.com/rouing/doorking-android) | Native Android app (Jetpack Compose, Glance home-screen widget, Wear OS tile & companion, Android Auto) |
 | [**`rouing/doorking-win`**](https://github.com/rouing/doorking-win) | Native Windows 11 desktop app (WinUI 3 / Windows App SDK 1.8) |
