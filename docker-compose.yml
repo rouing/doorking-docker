@@ -23,7 +23,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U doorking -d doorking"]
+      test: ['CMD-SHELL', 'pg_isready -U doorking -d doorking']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -37,7 +37,7 @@ services:
     stop_grace_period: 330s
     environment:
       PGHOST: db
-      PGPORT: "5432"
+      PGPORT: '5432'
       PGDATABASE: doorking
       PGUSER: doorking
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -49,7 +49,7 @@ services:
       CUSTOM_DOMAIN_A_TARGETS: ${CUSTOM_DOMAIN_A_TARGETS:-}
       CUSTOM_DOMAIN_REQUIRE_TXT: ${CUSTOM_DOMAIN_REQUIRE_TXT:-true}
       TZ: ${TZ:-UTC}
-      TRUST_PROXY: "true"
+      TRUST_PROXY: 'true'
       FFMPEG_PATH: ffmpeg
       DKS_SEND_OLD_STAMP: ${DKS_SEND_OLD_STAMP:-}
       DKS_ENABLE_1812_WRITES: ${DKS_ENABLE_1812_WRITES:-false}
@@ -90,9 +90,9 @@ services:
       CADDY_SITE: ${CADDY_SITE:-${PUBLIC_HOST:-localhost}}
       TZ: ${TZ:-UTC}
     ports:
-      - "${EDGE_BIND_IP:-0.0.0.0}:${EDGE_HTTP_PORT:-80}:80"
-      - "${EDGE_BIND_IP:-0.0.0.0}:${EDGE_HTTPS_PORT:-443}:443"
-      - "${EDGE_BIND_IP:-0.0.0.0}:${EDGE_HTTPS_PORT:-443}:443/udp"
+      - '${EDGE_BIND_IP:-0.0.0.0}:${EDGE_HTTP_PORT:-80}:80'
+      - '${EDGE_BIND_IP:-0.0.0.0}:${EDGE_HTTPS_PORT:-443}:443'
+      - '${EDGE_BIND_IP:-0.0.0.0}:${EDGE_HTTPS_PORT:-443}:443/udp'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
