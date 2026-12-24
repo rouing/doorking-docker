@@ -258,8 +258,27 @@ docker compose exec -T db pg_restore -U doorking -d doorking --clean --if-exists
 Issues and pull requests are welcome:
 
 1. Fork this repository and create a feature branch.
-2. Validate Compose syntax with `docker compose config -q`.
+2. Run the local checks matching `.github/workflows/ci.yml`:
+
+   ```sh
+   yq eval . docker-compose.yml > /dev/null
+   docker compose --env-file .env.example config --quiet
+   docker run --rm \
+     -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+     caddy:2-alpine \
+     caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+   npx --yes prettier@3.10.3 --check README.md docker-compose.yml
+   ```
+
+   If you edit `.github/workflows/`, also run `actionlint`.
+
 3. Verify that `.env.example`, `docker-compose.yml`, `Caddyfile`, and `README.md` stay synchronized and contain no private hostnames, IP addresses, or secrets.
+
+To skip formatting-only commits in `git blame`:
+
+```sh
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
 
 ---
 
@@ -273,4 +292,4 @@ This project is an independent community-built integration and is not affiliated
 
 Licensed under the [MIT License](LICENSE).
 
-_Last reviewed: 2026-12-22_
+_Last reviewed: 2026-12-23_
