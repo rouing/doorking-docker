@@ -15,6 +15,8 @@
 # original `Host` header.
 {
 	cert_issuer acme
+	# Amazon Alexa Account Linking does not accept Let's Encrypt certificates; configure a
+	# supported CA (such as ZeroSSL with EAB or API key) for your linking host if enabling Alexa.
 	on_demand_tls {
 		ask http://api:8080/internal/caddy/ask
 	}
