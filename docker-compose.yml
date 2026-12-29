@@ -77,13 +77,10 @@ services:
       DOORKING_API_URL: http://api:8080
       MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-https://${PUBLIC_HOST:-localhost}}
       MCP_ALLOWED_HOSTS: ${PUBLIC_HOST:-localhost},localhost,127.0.0.1
-      MCP_CLIENTS_FILE: /data/oauth-clients.json
       MCP_TRUST_PROXY: ${MCP_TRUST_PROXY:-true}
       DOORKING_ALLOW_WRITES: ${DOORKING_ALLOW_WRITES:-false}
       DOORKING_ALLOW_PHYSICAL: ${DOORKING_ALLOW_PHYSICAL:-false}
       TZ: ${TZ:-UTC}
-    volumes:
-      - mcp-data:/data
 
   proxy:
     image: caddy:2-alpine
@@ -107,6 +104,5 @@ services:
 volumes:
   pgdata:
   doorking-data:
-  mcp-data:
   caddy-data:
   caddy-config:
