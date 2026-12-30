@@ -32,11 +32,11 @@ Self-host the complete DoorKing Gate Manager stack in minutes using prebuilt mul
 
 | Service  | Image                                                         | Internal Port         | Purpose                                                                                                             |
 | -------- | ------------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `proxy`  | `caddy:2-alpine`                                              | `80`, `443` (TCP/UDP) | Same-origin HTTPS edge proxy with automatic Let's Encrypt certificates, HTTP/3, and post-quantum TLS 1.3            |
+| `proxy`  | `caddy:2.11.9-alpine` _(digest-pinned)_                       | `80`, `443` (TCP/UDP) | Same-origin HTTPS edge proxy with automatic Let's Encrypt certificates, HTTP/3, and post-quantum TLS 1.3            |
 | `api`    | `ghcr.io/rouing/doorking-api:${DOORKING_API_TAG:-latest}`     | `8080`                | Fastify REST API, DKS Cloud sync engine, SSE event stream, and Dahua/Amcrest P2P camera capture (`ffmpeg` included) |
-| `web-ui` | `ghcr.io/rouing/doorking-webui:${DOORKING_WEBUI_TAG:-latest}` | `8080`                | React 19 Progressive Web App served by `caddy:2-alpine`                                                             |
+| `web-ui` | `ghcr.io/rouing/doorking-webui:${DOORKING_WEBUI_TAG:-latest}` | `8080`                | React 19 Progressive Web App served by Caddy                                                                        |
 | `mcp`    | `ghcr.io/rouing/doorking-mcp:${DOORKING_MCP_TAG:-latest}`     | `8081`                | Stateless Model Context Protocol (MCP) Streamable HTTP Resource Server (`@rouing/doorking-mcp`)                     |
-| `db`     | `postgres:18-alpine`                                          | `5432`                | PostgreSQL 18 database (`doorking` user and database) with healthcheck-gated startup                                |
+| `db`     | `postgres:18-alpine` _(digest-pinned)_                        | `5432`                | PostgreSQL 18 database (`doorking` user and database) with healthcheck-gated startup                                |
 
 All application images are published for both `linux/amd64` (x86_64 servers) and `linux/arm64` (Raspberry Pi 4/5, AWS Graviton, Apple Silicon, Ampere).
 
@@ -184,7 +184,7 @@ If you already terminate HTTPS on Cloudflare Tunnel, Tailscale Serve, Traefik, n
 
 ### Persistent Volumes
 
-Docker Compose creates four named volumes so data survives container upgrades. The `mcp` service is stateless; OAuth 2.1 clients, grants (`oauth_grants.grant_data`), and tokens (`dkm_` / `dkr_`) are stored in PostgreSQL inside `pgdata`.
+Docker Compose creates four named volumes so data survives container upgrades. The `mcp` service is stateless and has no `mcp-data` volume; OAuth 2.1 clients, grants (`oauth_grants.grant_data`), and tokens (`dkm_` / `dkr_`) live in PostgreSQL inside `pgdata`.
 
 | Volume          | Mounted At               | Contents                                                                                                         |
 | --------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
@@ -207,6 +207,8 @@ docker compose up -d
 ```
 
 Note that `api` sets `stop_grace_period: 330s` so an in-progress gate modem transfer can finish cleanly before the container stops.
+
+> **MCP OAuth 2.1 upgrade note:** Deployments upgrading from an earlier `doorking-mcp` v1 setup (which stored registered clients in a local `mcp-data` volume) require remote MCP clients to re-authorize once. OAuth 2.1 clients, grants, and tokens are now stored in PostgreSQL (`pgdata`), and any leftover `mcp-data` volume is unused and can be deleted once you confirm the new stack works.
 
 ### Pinning Specific Versions
 
@@ -246,21 +248,6 @@ docker compose exec -T db pg_restore -U doorking -d doorking --clean --if-exists
 
 ---
 
-## Related Repositories
-
-| Repository                                                                      | Description                                                                                                                                       |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`rouing/doorking-api`](https://github.com/rouing/doorking-api)                 | Headless Fastify REST API, PostgreSQL 18 store, DKS Cloud SOAP & direct transports, Series 30 / 4E / 1812 binary codecs, and OpenAPI docs         |
-| [`rouing/doorking-webui`](https://github.com/rouing/doorking-webui)             | React 19 + Material 3 (`floor/material`) + Vite 8 PWA with Web Serial (`local_serial`) and live bridge provisioning                               |
-| [`rouing/doorking-mcp`](https://github.com/rouing/doorking-mcp)                 | REST-backed MCP server (`@rouing/doorking-mcp`) with stdio & Streamable HTTP, OAuth 2.1, and per-relay scopes                                     |
-| [`rouing/doorking-protocol`](https://github.com/rouing/doorking-protocol)       | Shared browser-safe TypeScript package (`@rouing/doorking-protocol`) for Series 30/4E & 1812 byte streams, bridge-host helpers, and API contracts |
-| [`rouing/doorking-android`](https://github.com/rouing/doorking-android)         | Native Kotlin + Jetpack Compose Material 3 app for Android, Wear OS widgets, Android Auto, and AppFunctions                                       |
-| [`rouing/doorking-win`](https://github.com/rouing/doorking-win)                 | Native Windows 11 WinUI 3 + Windows App SDK + .NET 10 desktop client (ARM64 & x64)                                                                |
-| [`rouing/doorking-lora-bridge`](https://github.com/rouing/doorking-lora-bridge) | ESP32-P4 Rev 3.x RS-232/LoRa USB-to-WSS bridge firmware (ESP-IDF v6.1.1; `p4-eth`, `p4-wifi6`, `p4-nano`)                                         |
-| **[`rouing/doorking-docker`](https://github.com/rouing/doorking-docker)**       | Public Docker Compose + Caddy On-Demand TLS deployment consuming multi-arch GHCR images                                                           |
-
----
-
 ## Contributing
 
 Issues and pull requests are welcome:
@@ -273,7 +260,7 @@ Issues and pull requests are welcome:
    docker compose --env-file .env.example config --quiet
    docker run --rm \
      -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
-     caddy:2-alpine \
+     caddy:2.11.9-alpine \
      caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
    npx --yes prettier@3.10.3 --check README.md docker-compose.yml
    ```
@@ -290,9 +277,24 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 ---
 
+## Related Repositories
+
+| Repository                                                                      | Description                                                                                                                                       |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`rouing/doorking-api`](https://github.com/rouing/doorking-api)                 | Headless Fastify REST API, PostgreSQL 18 store, DKS Cloud SOAP & direct transports, Series 30 / 4E / 1812 binary codecs, and OpenAPI docs         |
+| [`rouing/doorking-webui`](https://github.com/rouing/doorking-webui)             | React 19 + Material 3 (`floor/material`) + Vite 8 PWA with Web Serial (`local_serial`) and live bridge provisioning                               |
+| [`rouing/doorking-mcp`](https://github.com/rouing/doorking-mcp)                 | REST-backed MCP server (`@rouing/doorking-mcp`) with stdio & Streamable HTTP, OAuth 2.1, and per-relay scopes                                     |
+| [`rouing/doorking-protocol`](https://github.com/rouing/doorking-protocol)       | Shared browser-safe TypeScript package (`@rouing/doorking-protocol`) for Series 30/4E & 1812 byte streams, bridge-host helpers, and API contracts |
+| [`rouing/doorking-android`](https://github.com/rouing/doorking-android)         | Native Kotlin + Jetpack Compose Material 3 app for Android, Wear OS widgets, Android Auto, and AppFunctions                                       |
+| [`rouing/doorking-win`](https://github.com/rouing/doorking-win)                 | Native Windows 11 WinUI 3 + Windows App SDK + .NET 10 desktop client (ARM64 & x64)                                                                |
+| [`rouing/doorking-lora-bridge`](https://github.com/rouing/doorking-lora-bridge) | ESP32-P4 Rev 3.x RS-232/LoRa USB-to-WSS bridge firmware (ESP-IDF v6.1.1; `p4-eth`, `p4-wifi6`, `p4-nano`)                                         |
+| **[`rouing/doorking-docker`](https://github.com/rouing/doorking-docker)**       | Public Docker Compose + Caddy On-Demand TLS deployment consuming multi-arch GHCR images                                                           |
+
+---
+
 ## Disclaimer
 
-This project is an independent community-built integration and is not affiliated with, endorsed by, or sponsored by DoorKing, Inc. DoorKing® and DKS® are registered trademarks of DoorKing, Inc.
+DoorKing Gate Manager is an independent open-source project and is not affiliated with, endorsed by, or sponsored by DoorKing, Inc. (DKS). DoorKing® and DKS® are registered trademarks of DoorKing, Inc.
 
 ---
 
