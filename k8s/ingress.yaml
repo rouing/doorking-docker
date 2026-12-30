@@ -1,0 +1,123 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: doorking-same-origin
+  namespace: doorking
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: 'off'
+    nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
+spec:
+  tls:
+    - hosts:
+        - gate.example.com
+      secretName: doorking-tls
+  rules:
+    - host: gate.example.com
+      http:
+        paths:
+          # Route /internal to api so external hosts get deterministic 404 via INTERNAL_HOSTS instead of SPA 200 fallback
+          - path: /internal
+            pathType: Prefix
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /.well-known/assetlinks.json
+            pathType: Exact
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /.well-known/oauth-authorization-server
+            pathType: Exact
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /authorize
+            pathType: Exact
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /token
+            pathType: Exact
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /register
+            pathType: Exact
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /revoke
+            pathType: Exact
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /oauth
+            pathType: Prefix
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /download
+            pathType: Exact
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /help
+            pathType: Exact
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /privacy
+            pathType: Exact
+            backend:
+              service:
+                name: doorking-api
+                port:
+                  number: 8080
+          - path: /mcp
+            pathType: Prefix
+            backend:
+              service:
+                name: doorking-mcp
+                port:
+                  number: 8081
+          - path: /.well-known/oauth-protected-resource
+            pathType: Prefix
+            backend:
+              service:
+                name: doorking-mcp
+                port:
+                  number: 8081
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: doorking-web-ui
+                port:
+                  number: 8080

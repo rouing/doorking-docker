@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doorking-mcp
+  namespace: doorking
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: doorking-mcp
+  template:
+    metadata:
+      labels:
+        app: doorking-mcp
+    spec:
+      containers:
+        - name: mcp
+          image: ghcr.io/rouing/doorking-mcp:latest
+          ports:
+            - containerPort: 8081
+              name: http
+          env:
+            - name: MCP_HOST
+              value: '0.0.0.0'
+            - name: MCP_PORT
+              value: '8081'
+            - name: DOORKING_API_URL
+              value: 'http://doorking-api.doorking.svc.cluster.local:8080'
+            - name: MCP_PUBLIC_URL
+              value: 'https://gate.example.com'
+            - name: MCP_ALLOWED_HOSTS
+              value: 'gate.example.com'
+            - name: DOORKING_ALLOW_WRITES
+              value: 'false'
+            - name: DOORKING_ALLOW_PHYSICAL
+              value: 'false'
+          readinessProbe:
+            httpGet:
+              path: /mcp/health
+              port: http
+              httpHeaders:
+                # Host must match an entry in MCP_ALLOWED_HOSTS.
+                - name: Host
+                  value: gate.example.com
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: doorking-mcp
+  namespace: doorking
+spec:
+  selector:
+    app: doorking-mcp
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http

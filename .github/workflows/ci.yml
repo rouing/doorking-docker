@@ -21,7 +21,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Validate YAML syntax
-        run: yq eval . docker-compose.yml > /dev/null
+        run: |
+          for f in docker-compose.yml k8s/*.yaml; do
+            yq eval-all '.' "$f" > /dev/null
+          done
 
       - name: Validate Docker Compose schema
         run: docker compose --env-file .env.example config --quiet
@@ -34,4 +37,4 @@ jobs:
             caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
       - name: Check formatting with Prettier
-        run: npx --yes prettier@3.10.3 --check README.md docker-compose.yml
+        run: npx --yes prettier@3.10.3 --check README.md docker-compose.yml k8s/*.yaml

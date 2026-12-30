@@ -1,0 +1,39 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: doorking-same-origin
+  namespace: doorking
+spec:
+  parentRefs:
+    - name: main-gateway
+  hostnames:
+    - gate.example.com
+  rules:
+    - matches:
+        # Route /internal to api so external hosts get deterministic 404 via INTERNAL_HOSTS instead of SPA 200 fallback
+        - path: { type: PathPrefix, value: /internal }
+        - path: { type: PathPrefix, value: /api }
+        - path: { type: Exact, value: /.well-known/assetlinks.json }
+        - path: { type: Exact, value: /.well-known/oauth-authorization-server }
+        - path: { type: Exact, value: /authorize }
+        - path: { type: Exact, value: /token }
+        - path: { type: Exact, value: /register }
+        - path: { type: Exact, value: /revoke }
+        - path: { type: PathPrefix, value: /oauth }
+        - path: { type: Exact, value: /download }
+        - path: { type: Exact, value: /help }
+        - path: { type: Exact, value: /privacy }
+      backendRefs:
+        - name: doorking-api
+          port: 8080
+    - matches:
+        - path: { type: PathPrefix, value: /mcp }
+        - path: { type: PathPrefix, value: /.well-known/oauth-protected-resource }
+      backendRefs:
+        - name: doorking-mcp
+          port: 8081
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - name: doorking-web-ui
+          port: 8080

@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: doorking-api
+  namespace: doorking
+spec:
+  replicas: 1 # Explicit single replica (Recreate) for node-local serial_bridge/rs232 hardware links
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: doorking-api
+  template:
+    metadata:
+      labels:
+        app: doorking-api
+    spec:
+      terminationGracePeriodSeconds: 330
+      containers:
+        - name: api
+          image: ghcr.io/rouing/doorking-api:latest
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: HOST
+              value: '0.0.0.0'
+            - name: PORT
+              value: '8080'
+            - name: TRUST_PROXY
+              value: 'true'
+            - name: BRIDGE_ENABLED
+              value: 'false'
+            - name: PUBLIC_HOST
+              value: 'gate.example.com'
+            - name: INTERNAL_HOSTS
+              value: 'doorking-api.doorking.svc.cluster.local:8080,doorking-api:8080'
+            - name: TZ
+              value: 'America/Chicago'
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: doorking-secrets
+                  key: database-url
+            - name: ALEXA_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: doorking-secrets
+                  key: alexa-client-id
+                  optional: true
+            - name: ALEXA_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: doorking-secrets
+                  key: alexa-client-secret
+                  optional: true
+            - name: ALEXA_REDIRECT_URIS
+              valueFrom:
+                secretKeyRef:
+                  name: doorking-secrets
+                  key: alexa-redirect-uris
+                  optional: true
+            - name: ALEXA_LWA_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: doorking-secrets
+                  key: alexa-lwa-client-id
+                  optional: true
+            - name: ALEXA_LWA_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: doorking-secrets
+                  key: alexa-lwa-client-secret
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: doorking-api:8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: doorking-api:8080
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: doorking-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: doorking-api
+  namespace: doorking
+spec:
+  selector:
+    app: doorking-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
