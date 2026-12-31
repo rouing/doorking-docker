@@ -27,6 +27,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - default
 
   api:
     image: ghcr.io/rouing/doorking-api:${DOORKING_API_TAG:-latest}
@@ -60,12 +62,54 @@ services:
       ALEXA_REDIRECT_URIS: ${ALEXA_REDIRECT_URIS:-}
       ALEXA_LWA_CLIENT_ID: ${ALEXA_LWA_CLIENT_ID:-}
       ALEXA_LWA_CLIENT_SECRET: ${ALEXA_LWA_CLIENT_SECRET:-}
+      CLOUD_SIDECAR_URL: ${CLOUD_SIDECAR_URL:-}
+      CLOUD_SIDECAR_TOKEN: ${CLOUD_SIDECAR_TOKEN:-}
+      CLOUD_GRID_READ_TIMEOUT_MS: ${CLOUD_GRID_READ_TIMEOUT_MS:-}
+      CLOUD_APPLY_STEP_TIMEOUT_MS: ${CLOUD_APPLY_STEP_TIMEOUT_MS:-}
+      CLOUD_CARD_NOTES_OWNER_TIMEOUT_MS: ${CLOUD_CARD_NOTES_OWNER_TIMEOUT_MS:-}
+      CLOUD_TRIGGER_TIMEOUT_MS: ${CLOUD_TRIGGER_TIMEOUT_MS:-}
     volumes:
       - doorking-data:/data
+    networks:
+      - default
+      - cloud-internal
+
+  cloud:
+    image: ghcr.io/rouing/doorking-cloud:${DOORKING_CLOUD_TAG:-latest}
+    profiles: ['cloud']
+    restart: unless-stopped
+    stop_grace_period: 330s
+    shm_size: '512m'
+    init: true
+    security_opt:
+      - seccomp=./seccomp.json
+    environment:
+      # Validated at startup by assertValidSidecarToken; Compose interpolates inactive profiles too.
+      CLOUD_SIDECAR_TOKEN: ${CLOUD_SIDECAR_TOKEN:-}
+      CLOUD_MAX_SESSIONS: ${CLOUD_MAX_SESSIONS:-8}
+      CLOUD_SESSION_IDLE_MS: ${CLOUD_SESSION_IDLE_MS:-600000}
+      TZ: ${TZ:-UTC}
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8090/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    networks:
+      - cloud-internal
+      - cloud-egress
 
   web-ui:
     image: ghcr.io/rouing/doorking-webui:${DOORKING_WEBUI_TAG:-latest}
     restart: unless-stopped
+    networks:
+      - default
 
   mcp:
     image: ghcr.io/rouing/doorking-mcp:${DOORKING_MCP_TAG:-latest}
@@ -81,6 +125,8 @@ services:
       DOORKING_ALLOW_WRITES: ${DOORKING_ALLOW_WRITES:-false}
       DOORKING_ALLOW_PHYSICAL: ${DOORKING_ALLOW_PHYSICAL:-false}
       TZ: ${TZ:-UTC}
+    networks:
+      - default
 
   proxy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
@@ -100,6 +146,14 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks:
+      - default
+
+networks:
+  default:
+  cloud-internal:
+    internal: true
+  cloud-egress:
 
 volumes:
   pgdata:
