@@ -37,6 +37,7 @@ Self-host the complete DoorKing Gate Manager stack in minutes using prebuilt mul
 | `web-ui` | `ghcr.io/rouing/doorking-webui:${DOORKING_WEBUI_TAG:-latest}` | `8080`                | React 19 Progressive Web App served by Caddy                                                                        |
 | `mcp`    | `ghcr.io/rouing/doorking-mcp:${DOORKING_MCP_TAG:-latest}`     | `8081`                | Stateless Model Context Protocol (MCP) Streamable HTTP Resource Server (`@rouing/doorking-mcp`)                     |
 | `db`     | `postgres:18-alpine` _(digest-pinned)_                        | `5432`                | PostgreSQL 18 database (`doorking` user and database) with healthcheck-gated startup                                |
+| `cloud`  | `ghcr.io/rouing/doorking-cloud:${DOORKING_CLOUD_TAG:-latest}` | `8090`                | Optional Playwright sidecar (`--profile cloud`) for DK Cloud edits on Series 30 SOAP gates; reachable only by `api` |
 
 All application images are published for both `linux/amd64` (x86_64 servers) and `linux/arm64` (Raspberry Pi 4/5, AWS Graviton, Apple Silicon, Ampere).
 
@@ -206,7 +207,20 @@ docker compose pull
 docker compose up -d
 ```
 
-Note that `api` sets `stop_grace_period: 330s` so an in-progress gate modem transfer can finish cleanly before the container stops.
+Note that `api` and `cloud` both set `stop_grace_period: 330s` so an in-progress gate transfer can finish cleanly before the container stops.
+
+### Optional DK Cloud Sidecar (`--profile cloud`)
+
+`doorking-cloud` is an optional Playwright sidecar for sending edits to opted-in Series 30 SOAP gates using the gate's existing DKS login. Pulls and live relays stay on SOAP. It is off by default and sits on the internal `cloud-internal` network, reachable only by `api`.
+
+Real cloud sends are not yet usable and are refused (`CLOUD_APB_LABELS_UNVERIFIED`) until portal labels are verified against a live portal.
+
+To start the sidecar alongside the stack:
+
+1. Generate a 64-character hex token with `openssl rand -hex 32`.
+2. Set `CLOUD_SIDECAR_URL=http://cloud:8090` and `CLOUD_SIDECAR_TOKEN=<token>` in `.env`.
+3. Optionally tune `CLOUD_MAX_SESSIONS` (default `8`), `CLOUD_SESSION_IDLE_MS` (default `600000`), `CLOUD_GRID_READ_TIMEOUT_MS` (default `180000`), `CLOUD_APPLY_STEP_TIMEOUT_MS` (default `60000`), `CLOUD_CARD_NOTES_OWNER_TIMEOUT_MS` (default `30000`), `CLOUD_TRIGGER_TIMEOUT_MS` (default `60000`), or pin `DOORKING_CLOUD_TAG`.
+4. Run `docker compose --profile cloud up -d`.
 
 > **MCP OAuth 2.1 upgrade note:** Deployments upgrading from an earlier `doorking-mcp` v1 setup (which stored registered clients in a local `mcp-data` volume) require remote MCP clients to re-authorize once. OAuth 2.1 clients, grants, and tokens are now stored in PostgreSQL (`pgdata`), and any leftover `mcp-data` volume is unused and can be deleted once you confirm the new stack works.
 
