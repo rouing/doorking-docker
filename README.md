@@ -165,7 +165,7 @@ chmod 600 config.json
 docker compose up -d
 ```
 
-See the [`doorking-api` installation guide](https://github.com/rouing/doorking-api/blob/main/docs/INSTALL.md) for the full `config.json` schema.
+See the [`doorking-api` bare-metal & configuration guide](https://github.com/rouing/doorking-api/blob/main/docs7/install/bare-metal.mdx) for the full `config.json` schema and environment variable reference.
 
 ### Running Behind an External TLS Reverse Proxy
 
