@@ -6,7 +6,7 @@
     <a href="https://github.com/rouing/doorking-api/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-api/docker.yml?branch=main&amp;style=flat-square&amp;logo=docker&amp;logoColor=white&amp;label=api" alt="API Image Build" /></a>
     <a href="https://github.com/rouing/doorking-webui/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-webui/docker.yml?branch=main&amp;style=flat-square&amp;logo=docker&amp;logoColor=white&amp;label=web-ui" alt="Web UI Image Build" /></a>
     <a href="https://github.com/rouing/doorking-mcp/actions/workflows/docker.yml"><img src="https://img.shields.io/github/actions/workflow/status/rouing/doorking-mcp/docker.yml?branch=main&amp;style=flat-square&amp;logo=docker&amp;logoColor=white&amp;label=mcp" alt="MCP Image Build" /></a>
-    <a href="https://doorking-docs.docs7.io/deploy/docker-compose-and-caddy"><img src="https://img.shields.io/badge/Docs-Docs7-0090ff?style=flat-square" alt="Documentation" /></a>
+    <a href="https://doorking-docs.docs7.io/deploy/compose-and-caddy"><img src="https://img.shields.io/badge/Docs-Docs7-0090ff?style=flat-square" alt="Documentation" /></a>
     <img src="https://img.shields.io/github/last-commit/rouing/doorking-docker?style=flat-square&amp;color=2EA44F" alt="Last commit" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License" /></a>
   </p>
@@ -28,7 +28,7 @@ Serving every service under one hostname (such as `gate.example.com`) keeps brow
 
 ## Documentation
 
-- **Docker Compose & Caddy:** [doorking-docs.docs7.io/deploy/docker-compose-and-caddy](https://doorking-docs.docs7.io/deploy/docker-compose-and-caddy)
+- **Docker Compose & Caddy:** [doorking-docs.docs7.io/deploy/compose-and-caddy](https://doorking-docs.docs7.io/deploy/compose-and-caddy)
 - **Kubernetes Manifests (`k8s/`):** [doorking-docs.docs7.io/deploy/kubernetes-manifests](https://doorking-docs.docs7.io/deploy/kubernetes-manifests)
 - **Bare-Metal Install:** [doorking-api.docs7.io/install/bare-metal](https://doorking-api.docs7.io/install/bare-metal)
 - **AI Agent Index:** [doorking-docs.docs7.io/llms.txt](https://doorking-docs.docs7.io/llms.txt)
@@ -79,18 +79,18 @@ Keep `.env.example`, `docker-compose.yml`, `Caddyfile`, `k8s/`, and `README.md` 
 
 ## Related Repositories
 
-| Repository                                                                      | Docs                                                                   | Description                                                            |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| [`rouing/doorking-api`](https://github.com/rouing/doorking-api)                 | [Docs](https://doorking-api.docs7.io)                                  | Fastify REST API, PostgreSQL 18, Series 30/4E/1812 codecs, OpenAPI 3.1 |
-| [`rouing/doorking-webui`](https://github.com/rouing/doorking-webui)             | [Docs](https://doorking-docs.docs7.io/web-ui/overview)                 | React 19 + `floor/material` + Vite 8 PWA with Web Serial               |
-| [`rouing/doorking-mcp`](https://github.com/rouing/doorking-mcp)                 | [Docs](https://doorking-mcp.docs7.io)                                  | `@rouing/doorking-mcp` stdio & Streamable HTTP server                  |
-| [`rouing/doorking-protocol`](https://github.com/rouing/doorking-protocol)       | [Docs](https://doorking-protocol.docs7.io)                             | Browser-safe `@rouing/doorking-protocol` stream & contract package     |
-| [`rouing/doorking-android`](https://github.com/rouing/doorking-android)         | [Docs](https://doorking-docs.docs7.io/android/overview)                | Kotlin + Compose app for Android, Wear OS, and Android Auto            |
-| [`rouing/doorking-win`](https://github.com/rouing/doorking-win)                 | [Docs](https://doorking-docs.docs7.io/windows/overview)                | Windows 11 WinUI 3 + .NET 10 desktop client (ARM64 & x64)              |
-| [`rouing/doorking-lora-bridge`](https://github.com/rouing/doorking-lora-bridge) | [Docs](https://doorking-docs.docs7.io/bridge/overview-and-variants)    | ESP32-P4 RS-232/LoRa USB-to-WSS bridge firmware (ESP-IDF v6.1.1)       |
-| **[`rouing/doorking-docker`](https://github.com/rouing/doorking-docker)**       | [Docs](https://doorking-docs.docs7.io/deploy/docker-compose-and-caddy) | Docker Compose + Caddy TLS deployment with GHCR images                 |
-| [`rouing/doorking-alexa`](https://github.com/rouing/doorking-alexa)             | [Docs](https://doorking-docs.docs7.io/alexa/overview)                  | Stateless AWS Lambda (`nodejs26.x`, `arm64`) Alexa Smart Home v3       |
-| [`rouing/doorking-docs`](https://github.com/rouing/doorking-docs)               | [Docs](https://doorking-docs.docs7.io)                                 | Unified Docs7 portal for the DoorKing Gate Manager ecosystem           |
+| Repository                                                                      | Docs                                                                | Description                                                            |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`rouing/doorking-api`](https://github.com/rouing/doorking-api)                 | [Docs](https://doorking-api.docs7.io)                               | Fastify REST API, PostgreSQL 18, Series 30/4E/1812 codecs, OpenAPI 3.1 |
+| [`rouing/doorking-webui`](https://github.com/rouing/doorking-webui)             | [Docs](https://doorking-docs.docs7.io/web-ui/overview)              | React 19 + `floor/material` + Vite 8 PWA with Web Serial               |
+| [`rouing/doorking-mcp`](https://github.com/rouing/doorking-mcp)                 | [Docs](https://doorking-mcp.docs7.io)                               | `@rouing/doorking-mcp` stdio & Streamable HTTP server                  |
+| [`rouing/doorking-protocol`](https://github.com/rouing/doorking-protocol)       | [Docs](https://doorking-protocol.docs7.io)                          | Browser-safe `@rouing/doorking-protocol` stream & contract package     |
+| [`rouing/doorking-android`](https://github.com/rouing/doorking-android)         | [Docs](https://doorking-docs.docs7.io/android/overview)             | Kotlin + Compose app for Android, Wear OS, and Android Auto            |
+| [`rouing/doorking-win`](https://github.com/rouing/doorking-win)                 | [Docs](https://doorking-docs.docs7.io/windows/overview)             | Windows 11 WinUI 3 + .NET 10 desktop client (ARM64 & x64)              |
+| [`rouing/doorking-lora-bridge`](https://github.com/rouing/doorking-lora-bridge) | [Docs](https://doorking-docs.docs7.io/bridge/overview-and-variants) | ESP32-P4 RS-232/LoRa USB-to-WSS bridge firmware (ESP-IDF v6.1.1)       |
+| **[`rouing/doorking-docker`](https://github.com/rouing/doorking-docker)**       | [Docs](https://doorking-docs.docs7.io/deploy/compose-and-caddy)     | Docker Compose + Caddy TLS deployment with GHCR images                 |
+| [`rouing/doorking-alexa`](https://github.com/rouing/doorking-alexa)             | [Docs](https://doorking-docs.docs7.io/alexa/overview)               | Stateless AWS Lambda (`nodejs26.x`, `arm64`) Alexa Smart Home v3       |
+| [`rouing/doorking-docs`](https://github.com/rouing/doorking-docs)               | [Docs](https://doorking-docs.docs7.io)                              | Unified Docs7 portal for the DoorKing Gate Manager ecosystem           |
 
 ## Disclaimer
 
